@@ -379,7 +379,7 @@ class BloombergTradingDashboard:
             confidence = []
             for symbol, lev in st.session_state.leverage.items():
                 avg_lev = lev.mean() if len(lev) > 0 else 1
-                confidence.append(av_lev)
+                confidence.append(avg_lev)
 
             fig = go.Figure(data=go.Heatmap(
                 z=[confidence],
