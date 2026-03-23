@@ -24,3 +24,11 @@ coverage.xml
 .env
 .DS_Store
 Thumbs.db
+
+# Legacy/Tangency Portfolio files (no longer part of trading system)
+dashboard.py
+dashboard.html
+app_streamlit.py
+strategy_optimized.py
+setup_git.ps1
+setup_git.sh
