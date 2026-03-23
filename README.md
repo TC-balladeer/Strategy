@@ -1,36 +1,143 @@
-# Tangency Portfolio — Optimised System
-## Files
+# Multi-Asset Quantitative Trading System
+## Chasing Alpha Across Stocks, Bitcoin & Options
+
+A comprehensive quantitative trading system designed to generate alpha by outperforming buy-and-hold strategies across multiple asset classes including equities, cryptocurrencies, and options.
+
+## 🚀 Features
+
+- **Multi-Asset Support**: Stocks, Bitcoin, Ethereum, and options
+- **ML-Driven Signals**: Ensemble models (Random Forest + Gradient Boosting) for return prediction
+- **Advanced Strategies**: Momentum, Mean Reversion, and custom ML strategies
+- **Comprehensive Backtesting**: Transaction costs, slippage, walk-forward analysis
+- **Risk Management**: VaR, CVaR, drawdown limits, position sizing
+- **Live Trading**: Alpaca integration for stocks/options, crypto exchange support
+- **Interactive Dashboard**: Real-time monitoring and control via Streamlit
+- **Performance Analytics**: Detailed metrics vs. benchmarks (SPY)
+
+## 📁 Project Structure
+
 | File | Purpose |
 |------|---------|
-| `strategy_optimized.py` | Core ML engine (10 vulnerability fixes) |
-| `app_streamlit.py` | Interactive Streamlit web app |
-| `dashboard.html` | Standalone browser dashboard (no install needed) |
+| `main.py` | Main entry point and command-line interface |
+| `config.py` | Configuration settings (assets, brokers, risk parameters) |
+| `data_pipeline.py` | Data ingestion from yfinance, CCXT (crypto), and options APIs |
+| `strategies.py` | ML models, signal generation, and options Greeks calculation |
+| `backtester.py` | Historical simulation engine with performance metrics |
+| `risk_manager.py` | Risk controls, VaR/CVaR, stress testing |
+| `live_trader.py` | Broker integration for live trading |
+| `dashboard.py` | Streamlit-based monitoring interface |
+| `requirements.txt` | Python dependencies |
 
-## 10 Vulnerabilities Fixed
+## 🛠️ Installation
 
-| # | Bug | Fix |
-|---|-----|-----|
-| 1 | **Look-ahead bias** in target: `Future_Return` was shifted forward *after* training split | Strictly compute target before split; last `PREDICTION_WINDOW` rows excluded |
-| 2 | **Data leakage** in `RobustScaler` was fit on full dataset | Scaler now fit on **train only**, transform applied to test |
-| 3 | **Stop-loss retroactive**: applied after all returns computed | Sequential day-by-day stop application |
-| 4 | **Drawdown denominator bug**: `(cum_spy - running_max_spy) / cum_spy.cummax()` | Fixed to `/running_max_spy` consistently |
-| 5 | **Hardcoded 252** trading days per year everywhere | Uses `len(returns)` for accurate annualisation |
-| 6 | **Ill-conditioned covariance matrix**: standard sample cov can be singular | Ledoit-Wolf shrinkage estimator added |
-| 7 | **Regime quantile NaN**: `rolling(252).quantile()` on short early data → all NaN | Added `min_periods=63` guard |
-| 8 | **Transaction cost one-leg only**: `0.001` per trade was one-way | Two-leg round-trip: `0.0005 × 2 per position change` |
-| 9 | **No random seed** on GBM model | `random_state=42` added to all stochastic estimators |
-| 10 | **Division by zero** in metrics: `ann_vol = 0` → `Sharpe = NaN` | All denominators guarded with `if vol else 0` |
+1. **Clone/Download** the project files
 
-## Run Streamlit App
+2. **Install Dependencies**:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+3. **Configure API Keys** (for live trading):
+   - Edit `config.py` with your Alpaca API credentials
+   - For crypto trading, configure exchange API keys
+
+## 🚀 Usage
+
+### Quick Start - Backtesting
 ```bash
-pip install streamlit yfinance ta scikit-learn scipy plotly pandas numpy
-streamlit run app_streamlit.py
+python main.py --mode backtest
 ```
-Opens at http://localhost:8501
 
-## Use HTML Dashboard
-Simply open `dashboard.html` in any browser — no installation needed.
-It uses synthetic realistic data to demonstrate all charts interactively.
+### Launch Interactive Dashboard
+```bash
+python main.py --mode dashboard
+# or simply:
+streamlit run dashboard.py
+```
 
-## Disclaimer
-For research and educational purposes only. Not financial advice.
+### Download Market Data
+```bash
+python main.py --mode download-data
+```
+
+### Live Trading Demo (Paper Trading)
+```bash
+python main.py --mode live-demo
+```
+
+## 📊 Key Components
+
+### Data Pipeline
+- **Equities**: yfinance for historical stock data
+- **Crypto**: CCXT library with Binance API
+- **Options**: Black-Scholes Greeks calculation
+- **Features**: 30+ technical indicators, momentum, volatility, volume
+
+### ML Strategies
+- **Ensemble Model**: Random Forest + Gradient Boosting for return prediction
+- **Signal Generation**: Buy/Sell/Hold based on predicted returns
+- **Options Integration**: Delta, Gamma, Theta, Vega, Rho calculations
+
+### Risk Management
+- **Position Sizing**: Volatility-adjusted Kelly criterion
+- **Risk Limits**: Max drawdown, concentration limits
+- **Stress Testing**: Market crash, sector drops, crypto dumps scenarios
+
+### Live Trading
+- **Alpaca Integration**: Stocks and options trading
+- **Paper Trading**: Risk-free testing with real-time data
+- **Order Management**: Market/limit orders, position monitoring
+
+## 📈 Performance Metrics
+
+The system tracks comprehensive risk-adjusted metrics:
+- Total/Annual Returns
+- Sharpe/Sortino Ratios
+- Maximum Drawdown
+- Win Rate & Profit Factor
+- Value at Risk (VaR/CVaR)
+- Alpha vs. SPY benchmark
+- Beta and Information Ratio
+
+## 🎯 Strategy Goals
+
+- **Beat Buy-and-Hold**: Generate positive alpha across all asset classes
+- **Risk Control**: Maintain drawdowns below 20%
+- **Diversification**: Multi-asset exposure reduces correlation risk
+- **Scalability**: Handle portfolio from $10K to $10M+
+
+## ⚠️ Risk Disclaimer
+
+This system is for **research and educational purposes only**. Not financial advice. Trading involves substantial risk of loss. Always:
+
+- Start with paper trading
+- Use small position sizes initially
+- Implement proper risk management
+- Consult financial professionals
+- Never invest money you cannot afford to lose
+
+## 🔧 Configuration
+
+Edit `config.py` to customize:
+- Asset universe (add/remove stocks/crypto)
+- Risk parameters (max drawdown, position sizes)
+- Broker settings (API keys for live trading)
+- Strategy parameters (lookback windows, thresholds)
+
+## 📝 Development Roadmap
+
+- [ ] Options trading integration
+- [ ] Multi-timeframe analysis
+- [ ] Alternative data sources
+- [ ] Portfolio optimization (Black-Litterman)
+- [ ] Machine learning model improvements
+- [ ] Cloud deployment
+- [ ] Real-time alerts
+
+## 🤝 Contributing
+
+Feel free to submit issues, feature requests, or pull requests to improve the system.
+
+## 📄 License
+
+MIT License - see LICENSE file for details.

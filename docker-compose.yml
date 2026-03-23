@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  quant-trader:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: quant-trading-system
+    ports:
+      - "8501:8501"  # Streamlit
+      - "8000:8000"  # API
+    environment:
+      - ALPACA_API_KEY=${ALPACA_API_KEY}
+      - ALPACA_API_SECRET=${ALPACA_API_SECRET}
+      - ALPACA_BASE_URL=${ALPACA_BASE_URL}
+      - DEPLOYMENT_ENV=production
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - trading_data:/app/data
+      - trading_logs:/app/logs
+    restart: unless-stopped
+    networks:
+      - trading_network
+
+  # Optional: Prometheus for monitoring
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    networks:
+      - trading_network
+
+volumes:
+  trading_data:
+  trading_logs:
+  prometheus_data:
+
+networks:
+  trading_network:
+    driver: bridge
