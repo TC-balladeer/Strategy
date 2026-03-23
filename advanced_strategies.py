@@ -174,14 +174,14 @@ class AggressiveTradingStrategy:
 
         return features
 
-    def generate_signals(self, symbol, data, confidence_threshold=0.3):
+    def generate_signals(self, symbol, data, confidence_threshold=0.1):
         """
         Generate trading signals with leverage and confidence
-        Returns: signal (1=strong buy, 0.5=weak buy, 0=hold, -0.5=weak sell, -1=strong sell)
+        Returns: signal (1=buy, -1=sell, 0=hold)
         """
         if symbol not in self.models:
             logger.warning(f"No trained model for {symbol}")
-            return pd.Series(0, index=data.index), pd.Series(0, index=data.index)  # signals, leverage
+            return pd.Series(0, index=data.index), pd.Series(1, index=data.index)
 
         features = self._create_advanced_features(data)
         feature_cols = [col for col in features.columns if col != 'target']
@@ -198,35 +198,37 @@ class AggressiveTradingStrategy:
         gb_pred = self.models[symbol]['gb'].predict(X_scaled)
         pred_returns = (rf_pred + gb_pred) / 2
 
-        # Calculate uncertainty (inverse confidence)
+        # Calculate model confidence
         model_std = self.models[symbol]['std']
-        pred_uncertainty = np.abs(pred_returns) / (model_std + 1e-6)
+        historical_vol = np.std(np.diff(data['Close'].values) / data['Close'].values[:-1])
 
-        # Calculate historical volatility
-        historical_std = features['volatility'].iloc[-1] if 'volatility' in features.columns else 0.02
-
-        # Generate signals with confidence
+        # Initialize signal and leverage arrays
         signals = pd.Series(0.0, index=features.index)
         leverage = pd.Series(1.0, index=features.index)
 
         for i in range(len(features)):
+            # Get technical indicators from the current bar
+            rsi = features['RSI_14'].iloc[i] if 'RSI_14' in features.columns else 50
+            macd = features['MACD'].iloc[i] if 'MACD' in features.columns else 0
+            sma_20 = features['SMA_20'].iloc[i] if 'SMA_20' in features.columns else data['Close'].iloc[i]
+            sma_50 = features['SMA_50'].iloc[i] if 'SMA_50' in features.columns else data['Close'].iloc[i]
+            price = data['Close'].iloc[i]
+
+            # Calculate confidence based on ML prediction and technicals
             predicted_ret = pred_returns[i]
-            model_certainty = np.clip(pred_uncertainty[i], 0, 1)
-            confidence = self.calculate_confidence_score(predicted_ret, historical_std, model_certainty)
+            confidence = np.clip(np.abs(predicted_ret) / (historical_vol + 1e-6) * 0.3 + 0.3, 0, 1)
 
-            # Signal generation with confidence levels
-            if predicted_ret > 0.01 and confidence >= confidence_threshold:
-                signal = min(1.0, confidence)  # Proportional buy signal
-                dyn_leverage = self.calculate_dynamic_leverage(confidence)
-            elif predicted_ret < -0.01 and confidence >= confidence_threshold:
-                signal = max(-1.0, -confidence)  # Proportional sell signal
-                dyn_leverage = self.calculate_dynamic_leverage(confidence)
+            # BUY Signal: Price above SMA20, RSI < 70, MACD positive, prediction positive
+            if (price > sma_20 > sma_50 and rsi < 70 and macd > 0 and predicted_ret > -0.005):
+                signals.iloc[i] = 1
+                leverage.iloc[i] = self.calculate_dynamic_leverage(confidence)
+            # SELL Signal: Price below SMA20, RSI > 30, MACD negative, prediction negative
+            elif (price < sma_20 < sma_50 and rsi > 30 and macd < 0 and predicted_ret < 0.005):
+                signals.iloc[i] = -1
+                leverage.iloc[i] = self.calculate_dynamic_leverage(confidence)
             else:
-                signal = 0
-                dyn_leverage = 1.0
-
-            signals.iloc[i] = signal
-            leverage.iloc[i] = dyn_leverage
+                signals.iloc[i] = 0
+                leverage.iloc[i] = 1.0
 
         return signals, leverage
 

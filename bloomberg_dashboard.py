@@ -404,7 +404,9 @@ class BloombergTradingDashboard:
                 with col3:
                     st.metric("Hold Periods", (signals == 0).sum())
                 with col4:
-                    st.metric("Signal Strength", f"{np.mean(np.abs(signals[signals != 0])):.2f}")
+                    non_hold_signals = signals[signals != 0]
+                    signal_strength = np.mean(np.abs(non_hold_signals)) if len(non_hold_signals) > 0 else 0
+                    st.metric("Signal Strength", f"{signal_strength:.2f}")
 
     def _portfolio_tab(self):
         """Portfolio analysis"""
