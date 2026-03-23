@@ -218,12 +218,12 @@ class AggressiveTradingStrategy:
             predicted_ret = pred_returns[i]
             confidence = np.clip(np.abs(predicted_ret) / (historical_vol + 1e-6) * 0.3 + 0.3, 0, 1)
 
-            # BUY Signal: Price above SMA20, RSI < 70, MACD positive, prediction positive
-            if (price > sma_20 > sma_50 and rsi < 70 and macd > 0 and predicted_ret > -0.005):
+            # BUY Signal: More lenient conditions - just need positive prediction and not extreme RSI
+            if (predicted_ret > -0.01 and rsi < 80 and rsi > 20):
                 signals.iloc[i] = 1
                 leverage.iloc[i] = self.calculate_dynamic_leverage(confidence)
-            # SELL Signal: Price below SMA20, RSI > 30, MACD negative, prediction negative
-            elif (price < sma_20 < sma_50 and rsi > 30 and macd < 0 and predicted_ret < 0.005):
+            # SELL Signal: More lenient conditions - just need negative prediction and not extreme RSI
+            elif (predicted_ret < 0.01 and rsi < 80 and rsi > 20):
                 signals.iloc[i] = -1
                 leverage.iloc[i] = self.calculate_dynamic_leverage(confidence)
             else:

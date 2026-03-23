@@ -210,7 +210,7 @@ class BloombergTradingDashboard:
         """Load market data"""
         with st.spinner("📥 Loading market data..."):
             equities = st.session_state.get('selected_equities', ['AAPL'])
-            start_date = st.session_state.get('start_date', datetime(2023, 1, 1))
+            start_date = st.session_state.get('start_date', datetime(2018, 1, 1))
             end_date = st.session_state.get('end_date', datetime.now())
 
             data = self.pipeline.download_equity_data(
