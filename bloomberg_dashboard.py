@@ -16,6 +16,7 @@ from advanced_strategies import AggressiveTradingStrategy, ScalpingStrategy, Swi
 from backtester import Backtester
 from risk_manager import RiskManager, STRESS_SCENARIOS
 from live_trader import LiveTrader
+from trading_monitor import get_monitor
 from config import *
 
 logging.basicConfig(level=logging.INFO)
@@ -52,6 +53,8 @@ class BloombergTradingDashboard:
             st.session_state.backtest_results = None
         if 'trades_executed' not in st.session_state:
             st.session_state.trades_executed = []
+        if 'trading_monitor_active' not in st.session_state:
+            st.session_state.trading_monitor_active = False
 
     def run(self):
         """Main dashboard interface"""
@@ -205,6 +208,33 @@ class BloombergTradingDashboard:
         with col4:
             if st.button("🚀 Execute Live", key="exec_live"):
                 self._execute_live_trades()
+
+        # Continuous Trading Controls
+        st.divider()
+        st.subheader("💓 Continuous Trading")
+        
+        col_hb1, col_hb2 = st.columns(2)
+        
+        monitor = get_monitor()
+        
+        with col_hb1:
+            if st.button("▶️ START HEARTBEAT", key="start_monitor"):
+                monitor.start()
+                st.session_state.trading_monitor_active = True
+                st.success("✓ Continuous trading started!")
+        
+        with col_hb2:
+            if st.button("⏹️ STOP HEARTBEAT", key="stop_monitor"):
+                monitor.stop()
+                st.session_state.trading_monitor_active = False
+                st.info("Trading monitor stopped")
+        
+        # Monitor status
+        if st.session_state.trading_monitor_active:
+            status = monitor.get_status()
+            st.metric("💓 Heartbeats", status['heartbeats'])
+            if status['last_heartbeat']:
+                st.caption(f"Last: {status['last_heartbeat'].strftime('%H:%M:%S')}")
 
     def _load_data(self):
         """Load market data"""
@@ -491,7 +521,31 @@ class BloombergTradingDashboard:
         """Live trading execution"""
         st.header("🚀 Live Trading Terminal")
 
+        monitor = get_monitor()
+        status = monitor.get_status()
+        
+        # Trading monitor status
+        st.subheader("💓 Continuous Trading Monitor")
+        
+        if status['is_running']:
+            col1, col2, col3, col4 = st.columns(4)
+            with col1:
+                st.metric("Status", "🟢 RUNNING")
+            with col2:
+                st.metric("Heartbeats", status['heartbeats'])
+            with col3:
+                st.metric("Total Trades", status['total_trades'])
+            with col4:
+                if status['last_heartbeat']:
+                    elapsed = (datetime.now() - status['last_heartbeat']).total_seconds()
+                    st.metric("Last Heartbeat", f"{int(elapsed)}s ago")
+        else:
+            st.info("💤 Continuous trading monitor is not running. Click 'START HEARTBEAT' in the sidebar.")
+
+        st.divider()
+
         # Account status
+        st.subheader("💰 Account Status")
         account = self.trader.get_account_info()
         
         col1, col2, col3 = st.columns(3)
@@ -525,6 +579,47 @@ class BloombergTradingDashboard:
 
         st.divider()
 
+        # Trading Monitor Execution Log
+        st.subheader("📋 Heartbeat Execution Log")
+        
+        tab_trades, tab_events = st.tabs(["Executed Trades", "Live Events"])
+        
+        with tab_trades:
+            # Trades from monitor
+            monitor_trades = monitor.get_trade_log()
+            if not monitor_trades.empty:
+                st.dataframe(monitor_trades, use_container_width=True)
+                st.caption(f"Total trades executed: {len(monitor_trades)}")
+            else:
+                st.info("No trades executed yet")
+        
+        with tab_events:
+            # Live events from monitor
+            events = monitor.get_events(max_events=20)
+            if events:
+                for event in reversed(events):  # Most recent first
+                    timestamp = event.get('timestamp', datetime.now())
+                    event_type = event.get('type', 'unknown')
+                    
+                    if event_type == 'market_update':
+                        st.info(f"📊 Market updated: {len(event.get('symbols', []))} symbols | {timestamp.strftime('%H:%M:%S')}")
+                    elif event_type == 'signal_update':
+                        signals = event.get('signals', {})
+                        buy = event.get('buy_count', 0)
+                        sell = event.get('sell_count', 0)
+                        st.success(f"📈 Signals: {buy} BUY, {sell} SELL | {timestamp.strftime('%H:%M:%S')}")
+                    elif event_type == 'trade_executed':
+                        count = event.get('count', 0)
+                        st.success(f"💰 {count} trade(s) executed | {timestamp.strftime('%H:%M:%S')}")
+                    elif event_type == 'risk_alert':
+                        st.warning(f"⚠️ Risk alert: {event.get('risk_type', 'unknown')} | {timestamp.strftime('%H:%M:%S')}")
+                    elif event_type == 'error':
+                        st.error(f"❌ Error: {event.get('message', '')} | {timestamp.strftime('%H:%M:%S')}")
+            else:
+                st.info("No events yet")
+
+        st.divider()
+
         # Manual trade execution
         st.subheader("Execute Manual Order")
         col1, col2, col3 = st.columns(3)
@@ -543,11 +638,6 @@ class BloombergTradingDashboard:
                     st.success(f"✅ Order submitted: {side.upper()} {quantity} {symbol}")
                 else:
                     st.error("❌ Order failed")
-
-        # Recent trades
-        if st.session_state.trades_executed:
-            st.subheader("Recent Executions")
-            trades_df = pd.DataFrame(st.session_state.trades_executed)
             st.dataframe(trades_df, use_container_width=True)
 
     def _risk_dashboard_tab(self):
