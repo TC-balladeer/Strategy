@@ -3,15 +3,28 @@ Live Trading Module
 Handles broker connections and live order execution
 """
 
-# import alpaca_py as alpaca
-# from alpaca_py import REST, TimeFrame
-import ccxt
+import sys
+import os
 import logging
 from datetime import datetime, timedelta
 from config import *
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# Try to import alpaca_py, but don't fail if not available
+try:
+    # Add user packages to path for alpaca-py
+    user_packages = r"c:\users\tahac\appdata\local\packages\pythonsoftwarefoundation.python.3.13_qbz5n2kfra8p0\localcache\local-packages\python313\site-packages"
+    if os.path.exists(user_packages) and user_packages not in sys.path:
+        sys.path.insert(0, user_packages)
+    
+    from alpaca_py import REST
+    ALPACA_AVAILABLE = True
+except ImportError as e:
+    logger.warning(f"alpaca_py not available: {e}")
+    REST = None
+    ALPACA_AVAILABLE = False
 
 class LiveTrader:
     def __init__(self, paper_trading=True):
@@ -22,13 +35,32 @@ class LiveTrader:
 
     def initialize_connections(self):
         """Initialize broker connections"""
-        logger.warning("Alpaca trading configured but alpaca-py library not installed. Install with: pip install alpaca-py")
+        if not ALPACA_AVAILABLE or REST is None:
+            logger.warning("alpaca-py library not available. Alpaca trading disabled.")
+            logger.info("Install with: pip install alpaca-py")
+            self.alpaca_api = None
+            self.crypto_exchange = None
+            logger.info(f"Paper trading mode: {self.paper_trading}")
+            return
+
+        try:
+            # Initialize Alpaca connection
+            alpaca_config = BROKERS['stocks']
+            self.alpaca_api = REST(
+                api_key=alpaca_config['api_key'],
+                secret_key=alpaca_config['api_secret'],
+                base_url=alpaca_config['base_url']
+            )
+            logger.info("✓ Alpaca connection initialized successfully")
+        except Exception as e:
+            logger.error(f"✗ Failed to initialize Alpaca connection: {e}")
+            self.alpaca_api = None
+
+        # Initialize crypto exchange (placeholder)
+        self.crypto_exchange = None
+
         logger.info(f"Paper trading mode: {self.paper_trading}")
         logger.info(f"API Key configured: {'Yes' if BROKERS['stocks']['api_key'] != 'YOUR_ALPACA_API_KEY' else 'No'}")
-
-        # Placeholder for when alpaca-py is installed
-        self.alpaca_api = None
-        self.crypto_exchange = None
 
     def get_account_info(self):
         """Get account information"""

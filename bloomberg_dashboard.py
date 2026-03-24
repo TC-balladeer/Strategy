@@ -506,7 +506,11 @@ class BloombergTradingDashboard:
                 st.metric("Buying Power", f"${account['buying_power']:.2f}",
                          border=True)
         else:
-            st.warning("⚠️ Cannot connect to Alpaca. Check API credentials.")
+            from live_trader import ALPACA_AVAILABLE
+            if not ALPACA_AVAILABLE:
+                st.warning("⚠️ **alpaca-py not installed** - Alpaca trading disabled. Install with: `pip install alpaca-py`")
+            else:
+                st.warning("⚠️ Cannot connect to Alpaca. Verify API credentials in config.py")
 
         st.divider()
 
