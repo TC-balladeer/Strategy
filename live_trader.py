@@ -7,24 +7,35 @@ import sys
 import os
 import logging
 from datetime import datetime, timedelta
+import numpy as np
 from config import *
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Try to import alpaca_py, but don't fail if not available
+# Try to import alpaca_py with fallback
+ALPACA_AVAILABLE = False
+REST = None
+
 try:
-    # Add user packages to path for alpaca-py
-    user_packages = r"c:\users\tahac\appdata\local\packages\pythonsoftwarefoundation.python.3.13_qbz5n2kfra8p0\localcache\local-packages\python313\site-packages"
-    if os.path.exists(user_packages) and user_packages not in sys.path:
-        sys.path.insert(0, user_packages)
-    
+    # First try standard import
     from alpaca_py import REST
     ALPACA_AVAILABLE = True
-except ImportError as e:
-    logger.warning(f"alpaca_py not available: {e}")
-    REST = None
-    ALPACA_AVAILABLE = False
+    logger.info("✓ alpaca_py imported successfully")
+except ImportError:
+    try:
+        # Add user packages to path for alpaca-py on Windows
+        user_packages = r"c:\users\tahac\appdata\local\packages\pythonsoftwarefoundation.python.3.13_qbz5n2kfra8p0\localcache\local-packages\python313\site-packages"
+        if os.path.exists(user_packages) and user_packages not in sys.path:
+            sys.path.insert(0, user_packages)
+        from alpaca_py import REST
+        ALPACA_AVAILABLE = True
+        logger.info("✓ alpaca_py imported from user packages")
+    except ImportError as e:
+        logger.warning(f"⚠️ alpaca_py not available: {e}")
+        logger.warning("Install with: python -m pip install alpaca-py")
+        REST = None
+        ALPACA_AVAILABLE = False
 
 class LiveTrader:
     def __init__(self, paper_trading=True):
@@ -36,36 +47,60 @@ class LiveTrader:
     def initialize_connections(self):
         """Initialize broker connections"""
         if not ALPACA_AVAILABLE or REST is None:
-            logger.warning("alpaca-py library not available. Alpaca trading disabled.")
-            logger.info("Install with: pip install alpaca-py")
+            logger.warning("⚠️  alpaca-py not installed - running in MOCK MODE")
+            logger.warning("   Run: python setup.py")
+            logger.info("   Or: python -m pip install alpaca-py")
             self.alpaca_api = None
-            self.crypto_exchange = None
-            logger.info(f"Paper trading mode: {self.paper_trading}")
+            self.is_mock = True
+            self.mock_account = {
+                'equity': 100000.0,
+                'cash': 100000.0,
+                'buying_power': 400000.0,
+                'daytrade_count': 0
+            }
+            logger.info(f"Paper trading mode: {self.paper_trading} (MOCK)")
             return
 
         try:
-            # Initialize Alpaca connection
+            # Initialize Alpaca connection with credentials from config
             alpaca_config = BROKERS['stocks']
+            
+            if alpaca_config['api_key'] == 'YOUR_ALPACA_API_KEY':
+                logger.error("❌ API credentials not configured!")
+                logger.error("   Update config.py with your Alpaca API key and secret")
+                self.alpaca_api = None
+                self.is_mock = True
+                return
+            
             self.alpaca_api = REST(
                 api_key=alpaca_config['api_key'],
                 secret_key=alpaca_config['api_secret'],
                 base_url=alpaca_config['base_url']
             )
-            logger.info("✓ Alpaca connection initialized successfully")
+            self.is_mock = False
+            logger.info("✅ CONNECTED to Alpaca API")
+            logger.info(f"   Endpoint: {alpaca_config['base_url']}")
+            logger.info(f"   Mode: {'Paper trading' if self.paper_trading else 'LIVE trading'}")
+            
         except Exception as e:
-            logger.error(f"✗ Failed to initialize Alpaca connection: {e}")
+            logger.error(f"❌ Failed to connect to Alpaca: {e}")
+            logger.warning("   Falling back to MOCK mode")
             self.alpaca_api = None
-
-        # Initialize crypto exchange (placeholder)
-        self.crypto_exchange = None
+            self.is_mock = True
+            self.mock_account = {
+                'equity': 100000.0,
+                'cash': 100000.0,
+                'buying_power': 400000.0,
+                'daytrade_count': 0
+            }
 
         logger.info(f"Paper trading mode: {self.paper_trading}")
-        logger.info(f"API Key configured: {'Yes' if BROKERS['stocks']['api_key'] != 'YOUR_ALPACA_API_KEY' else 'No'}")
 
     def get_account_info(self):
         """Get account information"""
-        if not self.alpaca_api:
-            return None
+        # Handle mock mode
+        if not self.alpaca_api or self.is_mock:
+            return self.mock_account
 
         try:
             account = self.alpaca_api.get_account()
@@ -77,7 +112,7 @@ class LiveTrader:
             }
         except Exception as e:
             logger.error(f"Error getting account info: {e}")
-            return None
+            return self.mock_account if self.is_mock else None
 
     def get_positions(self):
         """Get current positions"""
@@ -102,9 +137,18 @@ class LiveTrader:
 
     def place_order(self, symbol, quantity, side, order_type='market', time_in_force='day'):
         """Place an order"""
-        if not self.alpaca_api:
-            logger.error("Alpaca API not initialized")
-            return None
+        # Handle mock mode
+        if not self.alpaca_api or self.is_mock:
+            mock_order = {
+                'id': f'MOCK_{symbol}_{int(datetime.now().timestamp())}',
+                'symbol': symbol,
+                'qty': quantity,
+                'side': side,
+                'status': 'filled' if self.is_mock else 'submitted'
+            }
+            logger.info(f"📋 [MOCK] Order placed: {side.upper()} {quantity} {symbol} @ {order_type}")
+            logger.info(f"   Order ID: {mock_order['id']}")
+            return mock_order
 
         try:
             # Determine if it's a stock or option
@@ -121,7 +165,8 @@ class LiveTrader:
                 time_in_force=time_in_force
             )
 
-            logger.info(f"Order placed: {side} {quantity} {symbol} at {order_type}")
+            logger.info(f"✅ Order placed on Alpaca: {side.upper()} {quantity} {symbol}")
+            logger.info(f"   Order ID: {order.id}")
             return order
 
         except Exception as e:

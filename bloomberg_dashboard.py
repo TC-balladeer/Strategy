@@ -636,9 +636,17 @@ class BloombergTradingDashboard:
                 order = self.trader.place_order(symbol, int(quantity), side)
                 if order:
                     st.success(f"✅ Order submitted: {side.upper()} {quantity} {symbol}")
+                    # Log the trade
+                    trade_info = {
+                        'timestamp': datetime.now(),
+                        'symbol': symbol,
+                        'action': side.upper(),
+                        'quantity': quantity,
+                        'status': 'submitted'
+                    }
+                    st.session_state.trades_executed.append(trade_info)
                 else:
                     st.error("❌ Order failed")
-            st.dataframe(trades_df, use_container_width=True)
 
     def _risk_dashboard_tab(self):
         """Risk management dashboard"""
