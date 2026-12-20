@@ -25,14 +25,10 @@ sudo apt-get install -y git
 git clone https://github.com/TC-balladeer/Strategy.git
 cd Strategy
 
-# Create .env file for sensitive data
-cat > .env << EOF
-ALPACA_API_KEY=PKL4E6NC3R6SBAJN5EQX5VEKX2
-ALPACA_API_SECRET=5bRxFB327VL9SmQvf4eDdhLsQVua99cZvFDus9ne3HLX
-ALPACA_BASE_URL=https://paper-api.alpaca.markets
-AWS_REGION=us-east-1
-DEPLOYMENT_ENV=production
-EOF
+# Read paper credentials from the environment, never from committed values.
+# An empty configuration keeps the prototype in mock mode.
+umask 077
+printf 'ALPACA_API_KEY=%s\nALPACA_API_SECRET=%s\nALPACA_BASE_URL=https://paper-api.alpaca.markets\nAWS_REGION=us-east-1\nDEPLOYMENT_ENV=production\n' "${ALPACA_API_KEY:-}" "${ALPACA_API_SECRET:-}" > .env
 
 # Build Docker image
 docker build -t quant-trading-system:latest .

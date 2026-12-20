@@ -1,3 +1,5 @@
+> **Historical prototype documentation.** Earlier credential/configuration claims are obsolete. Do not copy credentials into source code or deploy this as a live system. See [README](README.md) and [credential setup](ALPACA_SETUP.md) for the current safe research workflow. Historical performance and completion claims have not been independently reproduced.
+
 # 🎉 FINAL DEPLOYMENT SUMMARY & STATUS REPORT
 
 ---
@@ -351,8 +353,8 @@ bash deploy_aws.sh
 
 ```
 Alpaca API
-├─ Key: PKL4E6NC3R6SBAJN5EQX5VEKX2
-├─ Secret: 5bRxFB327VL9SmQvf4eDdhLsQVua99cZvFDus9ne3HLX
+├─ Key: <ALPACA_API_KEY>
+├─ Secret: <ALPACA_API_SECRET>
 ├─ URL: https://paper-api.alpaca.markets
 └─ Mode: Paper Trading (SAFE - No Real Money)
 

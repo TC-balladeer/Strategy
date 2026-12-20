@@ -12,7 +12,6 @@ from strategies import TradingStrategy
 from backtester import Backtester
 from risk_manager import RiskManager
 from live_trader import LiveTrader
-from dashboard import main as run_dashboard
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -90,7 +89,7 @@ def run_live_trading_demo():
     else:
         logger.info("No open positions")
 
-    logger.info("Live trading demo completed. Add real API keys to config.py for actual trading.")
+    logger.info("Live trading demo completed. Use environment-configured paper credentials only.")
 
 def run_data_download():
     """Download and cache market data"""
@@ -108,7 +107,7 @@ def run_data_download():
 def main():
     parser = argparse.ArgumentParser(description='Multi-Asset Quantitative Trading System')
     parser.add_argument('--mode', choices=['backtest', 'live-demo', 'download-data', 'dashboard'],
-                       default='dashboard', help='Operation mode')
+                       default='backtest', help='Operation mode')
     parser.add_argument('--verbose', '-v', action='store_true', help='Verbose logging')
 
     args = parser.parse_args()
@@ -129,7 +128,7 @@ def main():
         # For proper Streamlit launching, we need to run it as a module
         import subprocess
         import sys
-        subprocess.run([sys.executable, "-m", "streamlit", "run", "dashboard.py"])
+        subprocess.run([sys.executable, "-m", "streamlit", "run", "bloomberg_dashboard.py"])
 
 if __name__ == "__main__":
     main()

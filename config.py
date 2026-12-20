@@ -2,6 +2,8 @@
 Configuration settings for the Multi-Asset Quantitative Trading System
 """
 
+import os
+
 # Asset universe
 EQUITIES = ['AAPL', 'MSFT', 'GOOGL', 'NVDA', 'TSLA', 'AMZN']
 CRYPTO = []  # Temporarily disabled due to API issues
@@ -16,14 +18,14 @@ DATA_FREQUENCY = '1d'  # Daily data
 BROKERS = {
     'stocks': {
         'provider': 'alpaca',
-        'api_key': 'PKL4E6NC3R6SBAJN5EQX5VEKX2',
-        'api_secret': '5bRxFB327VL9SmQvf4eDdhLsQVua99cZvFDus9ne3HLX',
+        'api_key': os.getenv('ALPACA_API_KEY', ''),
+        'api_secret': os.getenv('ALPACA_API_SECRET', ''),
         'base_url': 'https://paper-api.alpaca.markets'  # Paper trading
     },
     'crypto': {
         'provider': 'coinbase',
-        'api_key': 'YOUR_COINBASE_API_KEY',
-        'api_secret': 'YOUR_COINBASE_API_SECRET'
+        'api_key': os.getenv('COINBASE_API_KEY', ''),
+        'api_secret': os.getenv('COINBASE_API_SECRET', '')
     }
 }
 

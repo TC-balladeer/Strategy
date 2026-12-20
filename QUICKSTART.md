@@ -1,3 +1,5 @@
+> **Historical prototype documentation.** Earlier credential/configuration claims are obsolete. Do not copy credentials into source code or deploy this as a live system. See [README](README.md) and [credential setup](ALPACA_SETUP.md) for the current safe research workflow. Historical performance and completion claims have not been independently reproduced.
+
 # QUICK START CARD
 
 ## 🎯 YOUR SYSTEM IS READY TO TRADE
@@ -136,7 +138,7 @@ STOP_LOSS = -0.10  # 10% max loss per trade
 PROFIT_TARGETS = [0.05, 0.20, 0.50]  # 5%, 20%, 50%
 
 # API keys (pre-configured for Alpaca)
-BROKERS['stocks']['api_key'] = 'PKL4E6NC3R6SBAJN5EQX5VEKX2'
+BROKERS['stocks']['api_key'] = '<ALPACA_API_KEY>'
 ```
 
 **Default**: Already optimized. Leave as-is unless you know what you're doing.

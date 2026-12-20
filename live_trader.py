@@ -13,35 +13,25 @@ from config import *
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Try to import alpaca_py with fallback
+# Retain the prototype's optional broker adapter; do not search machine-specific paths.
 ALPACA_AVAILABLE = False
 REST = None
-
 try:
-    # First try standard import
     from alpaca_py import REST
     ALPACA_AVAILABLE = True
-    logger.info("✓ alpaca_py imported successfully")
 except ImportError:
-    try:
-        # Add user packages to path for alpaca-py on Windows
-        user_packages = r"c:\users\tahac\appdata\local\packages\pythonsoftwarefoundation.python.3.13_qbz5n2kfra8p0\localcache\local-packages\python313\site-packages"
-        if os.path.exists(user_packages) and user_packages not in sys.path:
-            sys.path.insert(0, user_packages)
-        from alpaca_py import REST
-        ALPACA_AVAILABLE = True
-        logger.info("✓ alpaca_py imported from user packages")
-    except ImportError as e:
-        logger.warning(f"⚠️ alpaca_py not available: {e}")
-        logger.warning("Install with: python -m pip install alpaca-py")
-        REST = None
-        ALPACA_AVAILABLE = False
+    logger.warning("Prototype REST adapter unavailable; mock mode only.")
 
 class LiveTrader:
     def __init__(self, paper_trading=True):
         self.paper_trading = paper_trading
         self.alpaca_api = None
         self.crypto_exchange = None
+        self.is_mock = True
+        self.mock_account = {
+            'equity': 100000.0, 'cash': 100000.0,
+            'buying_power': 400000.0, 'daytrade_count': 0
+        }
         self.initialize_connections()
 
     def initialize_connections(self):
@@ -65,9 +55,9 @@ class LiveTrader:
             # Initialize Alpaca connection with credentials from config
             alpaca_config = BROKERS['stocks']
             
-            if alpaca_config['api_key'] == 'YOUR_ALPACA_API_KEY':
-                logger.error("❌ API credentials not configured!")
-                logger.error("   Update config.py with your Alpaca API key and secret")
+            if not self.paper_trading or not alpaca_config['api_key'] or not alpaca_config['api_secret']:
+                logger.error("❌ Paper-only adapter: missing credentials or non-paper mode requested.")
+                logger.error("   Set ALPACA_API_KEY and ALPACA_API_SECRET in your environment; never commit them.")
                 self.alpaca_api = None
                 self.is_mock = True
                 return
@@ -286,5 +276,5 @@ if __name__ == "__main__":
             print(f"  {symbol}: {pos}")
 
     # Note: Actual trading requires valid API keys
-    print("\nNote: Replace API keys in config.py with real credentials for live trading")
+    print("\nNote: Set environment variables for paper trading only")
     print("This is currently set up for paper trading with Alpaca")

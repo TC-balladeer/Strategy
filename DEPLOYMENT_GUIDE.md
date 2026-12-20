@@ -1,3 +1,5 @@
+> **Historical prototype documentation.** Earlier credential/configuration claims are obsolete. Do not copy credentials into source code or deploy this as a live system. See [README](README.md) and [credential setup](ALPACA_SETUP.md) for the current safe research workflow. Historical performance and completion claims have not been independently reproduced.
+
 # DEPLOYMENT & EXECUTION GUIDE
 
 ## 🎉 System Status: DEPLOYMENT READY
@@ -205,8 +207,8 @@ PROFIT_TARGETS = [0.05, 0.20, 0.50]  # 5%, 20%, 50%
 STOP_LOSS = -0.10  # -10% stop loss
 
 # Broker API
-BROKERS['stocks']['api_key'] = 'PKL4E6NC3R6SBAJN5EQX5VEKX2'
-BROKERS['stocks']['api_secret'] = '5bRxFB327VL9SmQvf4eDdhLsQVua99cZvFDus9ne3HLX'
+BROKERS['stocks']['api_key'] = '<ALPACA_API_KEY>'
+BROKERS['stocks']['api_secret'] = '<ALPACA_API_SECRET>'
 ```
 
 ---

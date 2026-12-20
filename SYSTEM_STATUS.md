@@ -1,3 +1,5 @@
+> **Historical prototype documentation.** Earlier credential/configuration claims are obsolete. Do not copy credentials into source code or deploy this as a live system. See [README](README.md) and [credential setup](ALPACA_SETUP.md) for the current safe research workflow. Historical performance and completion claims have not been independently reproduced.
+
 # SYSTEM STATUS & FILE INVENTORY
 
 **Date**: 2024 (Deployment Complete)
@@ -133,7 +135,7 @@ def calculate_dynamic_leverage(self, confidence_score):
 - Position tracking
 - P&L calculation
 - Paper trading credentials configured:
-  - API Key: PKL4E6NC3R6SBAJN5EQX5VEKX2
+  - API Key: <ALPACA_API_KEY>
   - URL: https://paper-api.alpaca.markets
   - Mode: Paper (Safe testing)
 
@@ -161,8 +163,8 @@ STOP_LOSS = -0.10
 # Alpaca API (Paper Trading)
 BROKERS = {
     'stocks': {
-        'api_key': 'PKL4E6NC3R6SBAJN5EQX5VEKX2',
-        'api_secret': '5bRxFB327VL9SmQvf4eDdhLsQVua99cZvFDus9ne3HLX',
+        'api_key': '<ALPACA_API_KEY>',
+        'api_secret': '<ALPACA_API_SECRET>',
         'base_url': 'https://paper-api.alpaca.markets'
     }
 }
